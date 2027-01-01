@@ -1,202 +1,854 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="light scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Telegram Drive | Unlimited Cloud Storage</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        cyber: {
-                            black: '#040202',
-                            surface: '#0c0606',
-                            red: '#C62524',
-                            darkred: '#A62120',
-                            maroon: '#501413',
-                            text: '#F7F7F6',
-                            subtext: '#A49D9B',
-                            glow: '#E87067'
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <title>Telegram Drive — Your files, always close.</title>
+    <meta name="description" content="Cross-platform cloud storage drive built with Tauri v2, Rust, and React 19 over Telegram MTProto, with encrypted vaults and offline content search.">
+    <link rel="icon" type="image/svg+xml" href="logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('td-web-theme');
+                if (saved === 'dark') {
+                    document.documentElement.classList.remove('light');
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <style>
+        :root {
+            --bg: #0e1530;
+            --surface: #1b274a;
+            --tile: #131c3b;
+            --primary: #f38c2b;
+            --accent: #f7a354;
+            --on-primary: #1b274a;
+            --ink: #e7d7ba;
+            --on-ink: #1b274a;
+            --text: #e7d7ba;
+            --subtext: #b4b0c0;
+            --border: #33416b;
+            --hover: rgba(231, 215, 186, 0.09);
+            --float-shadow: 0 10px 26px rgba(3, 7, 22, 0.45);
+        }
+
+        :root.light {
+            --bg: #e7d7ba;
+            --surface: #fbf4e6;
+            --tile: #efe2c8;
+            --primary: #f38c2b;
+            --accent: #94480a;
+            --on-primary: #1b274a;
+            --ink: #1b274a;
+            --on-ink: #fbf4e6;
+            --text: #1b274a;
+            --subtext: #4c5674;
+            --border: #dcc9a6;
+            --hover: rgba(27, 39, 74, 0.07);
+            --float-shadow: 0 10px 24px rgba(27, 39, 74, 0.14);
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
         body {
-            background-color: #040202;
-            color: #F7F7F6;
-            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(45% 35% at 88% 4%, rgba(243, 140, 43, 0.22) 0%, transparent 70%),
+                radial-gradient(40% 35% at 8% 92%, rgba(243, 140, 43, 0.14) 0%, transparent 70%);
+            overflow-x: hidden;
         }
-        .glass-panel {
-            background: rgba(12, 6, 6, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid #501413;
+
+        a { color: inherit; text-decoration: none; }
+
+        .float {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            box-shadow: var(--float-shadow);
+            transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
         }
-        .text-gradient {
-            background: linear-gradient(135deg, #F7F7F6 0%, #E87067 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
+
+        .container {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 0 20px;
         }
-        .hero-glow {
-            position: absolute;
-            top: 20%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 100vw;
+
+        /* Floating top navigation matching the app TopBar */
+        .nav-wrap {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            padding: 16px 20px 8px;
+        }
+
+        .nav {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .nav-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            height: 48px;
+            padding: 0 18px 0 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .nav-pill img {
+            width: 28px;
+            height: 28px;
+            display: block;
+        }
+
+        .nav-links {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            height: 48px;
+            padding: 0 6px;
+            border-radius: 999px;
+        }
+
+        .nav-links a {
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--subtext);
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .nav-links a:hover {
+            background: var(--hover);
+            color: var(--text);
+        }
+
+        .nav-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 48px;
+            padding: 0 6px;
+            border-radius: 999px;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .icon-btn:hover { background: var(--hover); }
+        .icon-btn:active { transform: scale(0.92); }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--primary);
+            color: var(--on-primary);
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 13px 26px;
+            font-size: 15px;
+            border: none;
+            cursor: pointer;
+            box-shadow: var(--float-shadow);
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+
+        .btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+        .btn-sm {
+            padding: 8px 16px;
+            font-size: 13px;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--surface);
+            color: var(--text);
+            border: 1px solid var(--border);
+            font-weight: 600;
+            border-radius: 999px;
+            padding: 13px 24px;
+            font-size: 15px;
+            box-shadow: var(--float-shadow);
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .btn-secondary:hover { background: var(--tile); transform: translateY(-1px); }
+
+        .btn-ink {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: var(--ink);
+            color: var(--on-ink);
+            font-weight: 600;
+            border-radius: 999px;
+            padding: 13px 24px;
+            font-size: 15px;
+            box-shadow: var(--float-shadow);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+
+        .btn-ink:hover { opacity: 0.92; transform: translateY(-1px); }
+
+        /* Hero */
+        .hero {
+            padding: 56px 0 64px;
+            text-align: center;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 24px;
+        }
+
+        .badge-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--primary);
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6.5vw, 4.75rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 1.02;
+            margin: 0 auto 20px;
+            max-width: 780px;
+        }
+
+        .dot { color: var(--primary); }
+
+        .hero p {
+            font-size: clamp(1rem, 2vw, 1.15rem);
+            line-height: 1.6;
+            color: var(--subtext);
             max-width: 600px;
-            height: 100vw;
-            max-height: 600px;
-            background: radial-gradient(circle, rgba(198, 37, 36, 0.15) 0%, rgba(4, 2, 2, 0) 70%);
-            z-index: -1;
+            margin: 0 auto 32px;
+        }
+
+        .cta-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .meta-line {
+            margin-top: 18px;
+            font-size: 13px;
+            color: var(--subtext);
+        }
+
+        /* Mock app window preview using real theme tokens */
+        .preview-shell {
+            margin-top: 56px;
+            border-radius: 28px;
+            padding: 18px;
+            text-align: left;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            box-shadow: var(--float-shadow);
+        }
+
+        .preview-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .preview-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px 6px 8px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .preview-brand img { width: 22px; height: 22px; }
+
+        .preview-pills {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 4px;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .preview-pills button {
+            position: relative;
+            z-index: 1;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            font: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: color 0.25s ease;
+        }
+
+        .preview-pills button.active {
+            color: var(--on-ink);
+            font-weight: 600;
+        }
+
+        .pill-indicator {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 0;
+            border-radius: 999px;
+            background: var(--ink);
+            transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), width 0.42s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: none;
+        }
+
+        .preview-search {
+            flex: 1;
+            min-width: 140px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            color: var(--subtext);
+        }
+
+        .folder-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .folder-card {
+            padding: 14px;
+            border-radius: 18px;
+            font-size: 13px;
+        }
+
+        .folder-card.active {
+            background: var(--ink);
+            color: var(--on-ink);
+            border-color: var(--ink);
+        }
+
+        .folder-card .sub {
+            font-size: 11px;
+            opacity: 0.7;
+            margin-top: 2px;
+        }
+
+        .folder-card .ico {
+            color: var(--primary);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .file-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .file-card {
+            border-radius: 18px;
+            padding: 6px;
+        }
+
+        .file-thumb {
+            height: 86px;
+            border-radius: 13px;
+            background: var(--tile);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .file-badge {
+            width: 38px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+        }
+
+        .file-badge.media {
+            background: var(--primary);
+            color: var(--on-primary);
+        }
+
+        .file-badge.doc {
+            background: var(--ink);
+            color: var(--on-ink);
+        }
+
+        .file-meta {
+            padding: 0 6px 4px;
+        }
+
+        .file-name {
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .file-sub {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            color: var(--subtext);
+            margin-top: 3px;
+        }
+
+        /* Features */
+        .section {
+            padding: 72px 0;
+        }
+
+        .section-head {
+            text-align: center;
+            max-width: 620px;
+            margin: 0 auto 44px;
+        }
+
+        .section-head h2 {
+            font-size: clamp(1.9rem, 4vw, 2.75rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 12px;
+            line-height: 1.08;
+        }
+
+        .section-head p {
+            color: var(--subtext);
+            font-size: 16px;
+            margin: 0;
+            line-height: 1.6;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 16px;
+        }
+
+        .feature-card {
+            border-radius: 22px;
+            padding: 24px;
+        }
+
+        .feature-card:hover { transform: translateY(-2px); }
+
+        .feature-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--tile);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .feature-card h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin: 0 0 8px;
+        }
+
+        .feature-card p {
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--subtext);
+            margin: 0;
+        }
+
+        /* Platforms & CTA */
+        .cta-card {
+            border-radius: 28px;
+            padding: 48px 28px;
+            text-align: center;
+        }
+
+        .cta-card h2 {
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin: 0 0 12px;
+        }
+
+        .cta-card p {
+            color: var(--subtext);
+            max-width: 520px;
+            margin: 0 auto 28px;
+            line-height: 1.6;
+        }
+
+        /* Footer */
+        footer {
+            padding: 28px 0 44px;
+            border-top: 1px solid var(--border);
+            margin-top: 32px;
+        }
+
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            font-size: 13px;
+            color: var(--subtext);
+        }
+
+        .footer-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text);
+            font-weight: 700;
+        }
+
+        .footer-brand img { width: 22px; height: 22px; }
+
+        .footer-links {
+            display: inline-flex;
+            gap: 18px;
+        }
+
+        .footer-links a:hover { color: var(--text); }
+
+        @media (min-width: 768px) {
+            .nav-links { display: inline-flex; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
-<body class="antialiased min-h-screen relative overflow-x-hidden">
+<body>
+    <div class="nav-wrap">
+        <nav class="nav" aria-label="Primary">
+            <a href="#" class="nav-pill float">
+                <img src="logo.svg" alt="Telegram Drive logo">
+                <span>Telegram Drive</span>
+            </a>
 
-    <!-- Ambient Glow Background -->
-    <div class="hero-glow"></div>
+            <div class="nav-links float">
+                <a href="#features">Features</a>
+                <a href="#preview">Preview</a>
+                <a href="https://github.com/nfsprogramming/Telegram-Drive/releases">Releases</a>
+                <a href="https://github.com/nfsprogramming/Telegram-Drive">GitHub</a>
+            </div>
 
-    <!-- Navigation -->
-    <nav class="fixed w-full z-50 glass-panel border-b-0 border-cyber-maroon/50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between items-center h-20">
-                <div class="flex items-center gap-3">
-                    <!-- Telegram Drive Logo -->
-                    <img src="logo.png" alt="Logo" class="w-10 h-10 rounded-lg shadow-[0_0_15px_rgba(198,37,36,0.5)] object-cover" />
-                    <span class="font-bold text-xl tracking-tight">Telegram Drive</span>
+            <div class="nav-actions float">
+                <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme" title="Switch theme">
+                    <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
+                </button>
+                <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/latest" class="btn-primary btn-sm">Download</a>
+            </div>
+        </nav>
+    </div>
+
+    <main>
+        <section class="hero">
+            <div class="container">
+                <div class="badge float">
+                    <span class="badge-dot"></span>
+                    Open-source · Tauri v2 · Rust · React 19
                 </div>
-                <div class="hidden md:flex space-x-8">
-                    <a href="#features" class="text-cyber-subtext hover:text-white transition-colors">Features</a>
-                    <a href="https://github.com/nfsprogramming/Telegram-Drive" class="text-cyber-subtext hover:text-white transition-colors">GitHub</a>
-                </div>
-                <div class="hidden sm:block">
-                    <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/download/TG-Drive/Telegram.Drive_1.4.0_x64-setup.exe" class="bg-cyber-red hover:bg-cyber-darkred text-white px-6 py-2.5 rounded-full font-medium transition-all shadow-[0_0_20px_rgba(198,37,36,0.3)] hover:shadow-[0_0_25px_rgba(198,37,36,0.5)]">
-                        Download Now
+                <h1>your files,<br>always close<span class="dot">.</span></h1>
+                <p>Turn your own Telegram Saved Messages and private channels into a private desktop and Android cloud drive. Direct MTProto connection, encrypted vaults, and offline content search — no third-party servers.</p>
+                <div class="cta-row">
+                    <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/latest" class="btn-primary">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download Latest Release
+                    </a>
+                    <a href="https://github.com/nfsprogramming/Telegram-Drive/releases" class="btn-secondary">
+                        Android &amp; All Platforms
+                    </a>
+                    <a href="https://github.com/nfsprogramming/Telegram-Drive" class="btn-ink">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.44 9.8 8.21 11.39.6.11.79-.26.79-.58v-2.23c-3.34.73-4.03-1.42-4.03-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.31.76-1.6-2.67-.31-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.82 1.1.82 2.22v3.29c0 .32.19.69.8.58C20.57 21.8 24 17.3 24 12c0-6.63-5.37-12-12-12z"/></svg>
+                        View Source
                     </a>
                 </div>
-            </div>
-        </div>
-    </nav>
+                <p class="meta-line">Windows · Linux · macOS · Android &nbsp;·&nbsp; MIT Licensed &nbsp;·&nbsp; Zero Telemetry</p>
 
-    <!-- Hero Section -->
-    <main class="pt-32 pb-20 sm:pt-40 sm:pb-24 lg:pb-32 px-4 relative z-10">
-        <div class="max-w-7xl mx-auto text-center">
-            <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight mb-8">
-                Your Telegram.<br />
-                <span class="text-gradient">Your Infinite Cloud.</span>
-            </h1>
-            <p class="mt-6 max-w-2xl mx-auto text-xl text-cyber-subtext leading-relaxed">
-                Stop paying for cloud storage. Telegram Drive mounts Telegram's infinite infrastructure directly into your OS. Secure, open-source, and absolutely unthrottled.
-            </p>
-            <div class="mt-8 sm:mt-10 flex flex-col sm:flex-row justify-center gap-4">
-                <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/download/TG-Drive/Telegram.Drive_1.4.0_x64-setup.exe" class="bg-cyber-red text-white px-8 py-4 rounded-full font-semibold text-lg transition-all hover:scale-105 shadow-[0_0_30px_rgba(198,37,36,0.4)] flex items-center justify-center gap-2 w-full sm:w-auto">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Download for Windows
-                </a>
-                <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/download/TG-Drive/Telegram.Drive.Android-v1.4.0-Signed.apk" class="bg-cyber-surface text-white px-8 py-4 rounded-full font-semibold text-lg transition-all hover:scale-105 border border-cyber-maroon shadow-[0_0_30px_rgba(80,20,19,0.4)] flex items-center justify-center gap-2 w-full sm:w-auto">
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0004.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.244 13.8533 7.8512 12 7.8512s-3.5902.3928-5.1367 1.0995L4.841 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.44z"/></svg>
-                    Download for Android
-                </a>
-                <a href="https://github.com/nfsprogramming/Telegram-Drive" class="glass-panel text-white px-8 py-4 rounded-full font-semibold text-lg hover:bg-cyber-surface transition-all flex items-center justify-center gap-2 w-full sm:w-auto">
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
-                    View Source
-                </a>
-            </div>
-            
-            <!-- Dashboard Preview Placeholder -->
-            <div class="mt-20 relative max-w-5xl mx-auto">
-                <div class="absolute inset-0 bg-cyber-red blur-[60px] sm:blur-[100px] opacity-20 rounded-full"></div>
-                <div class="relative rounded-2xl glass-panel p-1 sm:p-2 border border-cyber-maroon shadow-2xl">
-                    <div class="bg-cyber-surface rounded-xl overflow-hidden flex items-center justify-center border border-cyber-maroon/50">
-                        <img src="dashboard.png" alt="Telegram Drive Dashboard" class="w-full h-auto object-cover rounded-xl" />
+                <div id="preview" class="preview-shell" aria-label="Interactive interface preview">
+                    <div class="preview-topbar">
+                        <div class="preview-brand float">
+                            <img src="logo.svg" alt="">
+                            <span>Telegram Drive</span>
+                        </div>
+                        <div class="preview-pills float" id="categoryBar" role="tablist" aria-label="Sample file filters">
+                            <span class="pill-indicator" id="pillIndicator" aria-hidden="true"></span>
+                            <button type="button" class="active" data-filter="all">All files</button>
+                            <button type="button" data-filter="photos">Photos</button>
+                            <button type="button" data-filter="videos">Videos</button>
+                            <button type="button" data-filter="audio">Audio</button>
+                            <button type="button" data-filter="docs">Documents</button>
+                        </div>
+                        <div class="preview-search float">Search files &amp; contents...</div>
+                    </div>
+
+                    <div class="folder-row">
+                        <div class="folder-card float active">
+                            <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="12" x2="2" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                            <strong>Saved Messages</strong>
+                            <div class="sub">Your drive</div>
+                        </div>
+                        <div class="folder-card float">
+                            <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <strong>Private Vault</strong>
+                            <div class="sub">Encrypted vault</div>
+                        </div>
+                        <div class="folder-card float">
+                            <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            <strong>Work Backups</strong>
+                            <div class="sub">Folder</div>
+                        </div>
+                        <div class="folder-card float">
+                            <svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                            <strong>Media</strong>
+                            <div class="sub">Folder</div>
+                        </div>
+                    </div>
+
+                    <div class="file-grid" id="previewGrid">
+                        <div class="file-card float" data-cat="docs">
+                            <div class="file-thumb"><span class="file-badge doc">PDF</span></div>
+                            <div class="file-meta"><div class="file-name">Project-Notes.pdf</div><div class="file-sub"><span>2.4 MB</span><span>Indexed</span></div></div>
+                        </div>
+                        <div class="file-card float" data-cat="videos">
+                            <div class="file-thumb"><span class="file-badge media">MP4</span></div>
+                            <div class="file-meta"><div class="file-name">Launch-Demo.mp4</div><div class="file-sub"><span>148 MB</span><span>Stream</span></div></div>
+                        </div>
+                        <div class="file-card float" data-cat="photos">
+                            <div class="file-thumb"><span class="file-badge media">PNG</span></div>
+                            <div class="file-meta"><div class="file-name">Architecture.png</div><div class="file-sub"><span>1.8 MB</span><span>OCR</span></div></div>
+                        </div>
+                        <div class="file-card float" data-cat="audio">
+                            <div class="file-thumb"><span class="file-badge media">MP3</span></div>
+                            <div class="file-meta"><div class="file-name">Voice-Memo.mp3</div><div class="file-sub"><span>6.2 MB</span><span>Stream</span></div></div>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
+
+        <section id="features" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Built for speed, privacy, and everyday use<span class="dot">.</span></h2>
+                    <p>Everything runs locally on your machine using your own Telegram API credentials. No subscriptions, no relay servers, no tracking.</p>
+                </div>
+
+                <div class="features-grid">
+                    <div class="feature-card float">
+                        <div class="feature-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                        </div>
+                        <h3>Direct Telegram Storage</h3>
+                        <p>Organize files inside Saved Messages or private channels, up to Telegram's single-message limits (2 GB standard, 4 GB Premium).</p>
+                    </div>
+
+                    <div class="feature-card float">
+                        <div class="feature-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </div>
+                        <h3>Encrypted Vault Folders</h3>
+                        <p>Client-side Argon2id + AES-256-GCM encryption with random salts, per-file keys, chunk integrity checks, and auto-lock timeouts.</p>
+                    </div>
+
+                    <div class="feature-card float">
+                        <div class="feature-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </div>
+                        <h3>Offline Content Search</h3>
+                        <p>Uploaded text, PDF, and image files (up to 5 MB) are indexed locally using sql.js, PDF.js, and offline English OCR. Vaults are never indexed.</p>
+                    </div>
+
+                    <div class="feature-card float">
+                        <div class="feature-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        </div>
+                        <h3>Media Streaming &amp; PDF Viewer</h3>
+                        <p>Stream audio and video with HTTP Range seeking via a local Actix-web server, and view PDFs with bundled offline CMaps and standard fonts.</p>
+                    </div>
+
+                    <div class="feature-card float">
+                        <div class="feature-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                        </div>
+                        <h3>Multi-Account &amp; QR Login</h3>
+                        <p>Sign in with phone code, QR code, or 2FA. Switch accounts quickly, display your real Telegram avatar, and rely on single-instance protection.</p>
+                    </div>
+
+                    <div class="feature-card float">
+                        <div class="feature-icon">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                        </div>
+                        <h3>Desktop &amp; Android Ready</h3>
+                        <p>Native Tauri v2 performance with virtualized grid/list views, long-press selection, atomic .part downloads, and an Android foreground transfer service.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="cta-card float">
+                    <h2>Own your cloud storage<span class="dot">.</span></h2>
+                    <p>Download the latest release for desktop or Android, or inspect and build the source yourself under the MIT License.</p>
+                    <div class="cta-row">
+                        <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/latest" class="btn-primary">Get Started for Free</a>
+                        <a href="https://github.com/nfsprogramming/Telegram-Drive" class="btn-secondary">Explore on GitHub</a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
-    <!-- Features Section -->
-    <section id="features" class="py-24 bg-cyber-surface/30 relative">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl sm:text-4xl font-bold tracking-tight mb-4">Enterprise Storage.<br/>Zero Subscriptions.</h2>
-                <p class="text-cyber-subtext max-w-2xl mx-auto text-lg">Why rent space when you can own the cloud? We've built an enterprise-grade filesystem on top of the world's most robust messaging network.</p>
+    <footer>
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <img src="logo.svg" alt="">
+                <span>Telegram Drive</span>
             </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                <!-- Feature 1 -->
-                <div class="glass-panel p-6 sm:p-8 rounded-2xl hover:-translate-y-2 transition-transform duration-300">
-                    <div class="w-12 h-12 bg-cyber-red/20 rounded-xl flex items-center justify-center mb-6 text-cyber-red">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-semibold mb-3">Infinite Capacity</h3>
-                    <p class="text-cyber-subtext leading-relaxed">Say goodbye to "Storage Full" warnings. Leverage Telegram's unthrottled cloud capacity with zero artificial limits.</p>
-                </div>
-                
-                <!-- Feature 2 -->
-                <div class="glass-panel p-6 sm:p-8 rounded-2xl hover:-translate-y-2 transition-transform duration-300">
-                    <div class="w-12 h-12 bg-cyber-red/20 rounded-xl flex items-center justify-center mb-6 text-cyber-red">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-semibold mb-3">Zero-Knowledge Vault</h3>
-                    <p class="text-cyber-subtext leading-relaxed">Military-grade client-side encryption ensures only you hold the keys. Nobody, not even us, can see your files.</p>
-                </div>
-
-                <!-- Feature 3 -->
-                <div class="glass-panel p-6 sm:p-8 rounded-2xl hover:-translate-y-2 transition-transform duration-300">
-                    <div class="w-12 h-12 bg-cyber-red/20 rounded-xl flex items-center justify-center mb-6 text-cyber-red">
-                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0004.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.244 13.8533 7.8512 12 7.8512s-3.5902.3928-5.1367 1.0995L4.841 5.4477a.416.416 0 00-.5676-.1521.416.416 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3432-4.1021-2.6889-7.5743-6.1185-9.44z"/></svg>
-                    </div>
-                    <h3 class="text-xl font-semibold mb-3">Native Android App</h3>
-                    <p class="text-cyber-subtext leading-relaxed">Cross-platform integration. Access your unlimited storage from your phone with our highly optimized Android APK.</p>
-                </div>
-
-                <!-- Feature 4 -->
-                <div class="glass-panel p-6 sm:p-8 rounded-2xl hover:-translate-y-2 transition-transform duration-300">
-                    <div class="w-12 h-12 bg-cyber-red/20 rounded-xl flex items-center justify-center mb-6 text-cyber-red">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                    </div>
-                    <h3 class="text-xl font-semibold mb-3">Blazing Fast</h3>
-                    <p class="text-cyber-subtext leading-relaxed">Engineered in pure Rust. We hook directly into Telegram's distributed global CDN for maximum upload and download speeds.</p>
-                </div>
+            <div class="footer-links">
+                <a href="https://github.com/nfsprogramming/Telegram-Drive">Source</a>
+                <a href="https://github.com/nfsprogramming/Telegram-Drive/releases">Releases</a>
+                <a href="https://github.com/nfsprogramming/Telegram-Drive/blob/main/LICENSE">MIT License</a>
             </div>
-        </div>
-    </section>
-
-    <!-- Footer CTA -->
-    <section class="py-24 relative overflow-hidden">
-        <div class="absolute inset-0 bg-cyber-red/5"></div>
-        <div class="max-w-4xl mx-auto px-4 relative z-10 text-center">
-            <h2 class="text-3xl sm:text-4xl font-bold mb-6">Take Back Your Data.</h2>
-            <p class="text-xl text-cyber-subtext mb-10">Join thousands of users who have already migrated to the most secure, unlimited open-source cloud storage platform available.</p>
-            <a href="https://github.com/nfsprogramming/Telegram-Drive/releases/download/TG-Drive/Telegram.Drive_1.4.0_x64-setup.exe" class="inline-block bg-white text-cyber-black px-10 py-4 rounded-full font-bold text-lg transition-transform hover:scale-105 shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-                Get Started for Free
-            </a>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="border-t border-cyber-maroon/50 py-12">
-        <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-4">
-            <div class="flex items-center gap-2">
-                <img src="logo.png" alt="Logo" class="w-6 h-6 rounded object-cover" />
-                <span class="font-bold tracking-tight">Telegram Drive</span>
-            </div>
-            <p class="text-cyber-subtext text-sm">
-                Proudly built and open-sourced by <strong>NFS Programming</strong>.
-            </p>
+            <span>Built by <strong>NFS Programming</strong></span>
         </div>
     </footer>
 
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var btn = document.getElementById('themeToggle');
+            var icon = document.getElementById('themeIcon');
+
+            function renderIcon() {
+                var isLight = root.classList.contains('light');
+                icon.innerHTML = isLight
+                    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+                    : '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+                btn.setAttribute('title', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+            }
+
+            renderIcon();
+            btn.addEventListener('click', function () {
+                var toDark = root.classList.contains('light');
+                root.classList.toggle('light', !toDark);
+                root.classList.toggle('dark', toDark);
+                try { localStorage.setItem('td-web-theme', toDark ? 'dark' : 'light'); } catch (e) {}
+                renderIcon();
+            });
+
+            // Liquid sliding pill preview interaction
+            var bar = document.getElementById('categoryBar');
+            var indicator = document.getElementById('pillIndicator');
+            var buttons = Array.prototype.slice.call(bar.querySelectorAll('button'));
+            var cards = Array.prototype.slice.call(document.querySelectorAll('#previewGrid .file-card'));
+
+            function movePill(target) {
+                indicator.style.width = target.offsetWidth + 'px';
+                indicator.style.transform = 'translateX(' + target.offsetLeft + 'px)';
+            }
+
+            var active = bar.querySelector('button.active') || buttons[0];
+            movePill(active);
+            window.addEventListener('resize', function () {
+                var current = bar.querySelector('button.active') || buttons[0];
+                movePill(current);
+            });
+
+            buttons.forEach(function (b) {
+                b.addEventListener('click', function () {
+                    buttons.forEach(function (x) { x.classList.remove('active'); });
+                    b.classList.add('active');
+                    movePill(b);
+                    var filter = b.getAttribute('data-filter');
+                    cards.forEach(function (c) {
+                        var match = filter === 'all' || c.getAttribute('data-cat') === filter;
+                        c.style.display = match ? '' : 'none';
+                    });
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
