@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+/* stylelint-disable at-rule-no-unknown */
+/* Palette: navy #1B274A, sandal #E7D7BA, orange #F38C2B. Dark is the base; :root.light overrides. */
+@theme {
+  --color-telegram-bg: #0e1530;
+  --color-telegram-surface: #1b274a;
+  --color-telegram-tile: #131c3b;
+  --color-telegram-primary: #f38c2b;
+  --color-telegram-secondary: #f7a354;
+  --color-telegram-accent: #f7a354;
+  --color-telegram-on-primary: #1b274a;
+  --color-telegram-ink: #e7d7ba;
+  --color-telegram-on-ink: #1b274a;
+  --color-telegram-text: #e7d7ba;
+  --color-telegram-subtext: #b4b0c0;
+  --color-telegram-border: #33416b;
+  --color-telegram-hover: rgba(231, 215, 186, 0.09);
+  --color-telegram-danger: #ff9c96;
+}
+
+:root {
+  --float-shadow: 0 8px 22px rgba(3, 7, 22, 0.45);
+}
+
+:root.light {
+  --color-telegram-bg: #e7d7ba;
+  --color-telegram-surface: #fbf4e6;
+  --color-telegram-tile: #efe2c8;
+  --color-telegram-primary: #f38c2b;
+  --color-telegram-secondary: #94480a;
+  --color-telegram-accent: #94480a;
+  --color-telegram-ink: #1b274a;
+  --color-telegram-on-ink: #fbf4e6;
+  --color-telegram-text: #1b274a;
+  --color-telegram-subtext: #4c5674;
+  --color-telegram-border: #dcc9a6;
+  --color-telegram-hover: rgba(27, 39, 74, 0.07);
+  --color-telegram-danger: #b3261e;
+  --float-shadow: 0 8px 20px rgba(27, 39, 74, 0.14);
+}
+
+/* Floating surfaces */
+@utility float {
+  background-color: var(--color-telegram-surface);
+  border: 1px solid var(--color-telegram-border);
+  border-radius: 1.5rem;
+  box-shadow: var(--float-shadow);
+}
+
+/* Orange is a fill colour; as lettering it needs the deeper shade to stay readable. */
+.text-telegram-primary { color: var(--color-telegram-accent); }
+
+:focus-visible {
+  outline: 2px solid var(--color-telegram-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background: var(--color-telegram-bg);
+  color: var(--color-telegram-text);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.auth-gradient {
+  background:
+    radial-gradient(45% 40% at 88% 6%, rgba(243, 140, 43, 0.30) 0%, transparent 70%),
+    radial-gradient(45% 40% at 8% 96%, rgba(243, 140, 43, 0.18) 0%, transparent 70%),
+    var(--color-telegram-bg);
+}
+
+.field {
+  background: var(--color-telegram-tile);
+  border: 1px solid var(--color-telegram-border);
+  color: var(--color-telegram-text);
+}
+
+.field::placeholder { color: var(--color-telegram-subtext); opacity: 0.65; }
+input, textarea { color: var(--color-telegram-text); accent-color: var(--color-telegram-primary); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-telegram-border); border-radius: 99px; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+.no-callout {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Progress Animation */
+@keyframes progress-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  50% {
+    transform: translateX(50%);
+  }
+
+  100% {
+    transform: translateX(200%);
+  }
+}
+
+.animate-progress-indeterminate {
+  animation: progress-indeterminate 1.5s infinite linear;
+}
+
+/* ── GPU-Accelerated Page & View Animations ───────────────────────────────── */
+/* All animations use transform + opacity only → compositor-thread, zero jank */
+
+/* Folder switch: content fades + slides up slightly */
+@keyframes folder-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-folder-in {
+  animation: folder-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* View mode switch (grid ↔ list): quick cross-fade */
+@keyframes view-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.animate-view-in {
+  animation: view-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Modal / sheet entering from bottom (mobile native feel) */
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-sheet-up {
+  animation: sheet-up 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Context menu pop */
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.9) translateY(-6px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+.animate-pop-in {
+  animation: pop-in 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Sidebar slide-in from left */
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+@keyframes slide-out-left {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
+}
+.animate-slide-in-left {
+  animation: slide-in-left 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+.animate-slide-out-left {
+  animation: slide-out-left 240ms cubic-bezier(0.55, 0, 1, 0.45) both;
+  will-change: transform;
+}
+
+/* Overlay fade */
+@keyframes fade-in-overlay {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-fade-overlay {
+  animation: fade-in-overlay 220ms ease both;
+}
+
+/* General fade-in for cards / lists */
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up {
+  animation: fade-up 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+/* Spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

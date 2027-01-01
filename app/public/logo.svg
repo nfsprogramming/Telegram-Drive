@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Telegram Drive">
+  <rect x="4" y="4" width="504" height="504" rx="114" fill="#FFFFFF" stroke="#E6E8EF" stroke-width="8"/>
+  <!-- folder back -->
+  <path d="M86 176c0-20 16-36 36-36h92c11 0 21 5 28 13l24 29h124c20 0 36 16 36 36v150H86z" fill="#E7D7BA"/>
+  <!-- paper plane leaving the folder -->
+  <path d="M446 70 158 184l92 44z" fill="#F38C2B"/>
+  <path d="M446 70 250 228l26 104z" fill="#D9731A"/>
+  <path d="M446 70 250 228l122 60z" fill="#F9A04A"/>
+  <!-- folder front -->
+  <path d="M70 262c0-18 14-32 32-32h96c14 0 22 6 32 18l14 16c8 9 16 12 28 12h138c18 0 32 14 32 32v84c0 24-20 44-44 44H114c-24 0-44-20-44-44z" fill="#1B274A"/>
+</svg>

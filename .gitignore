@@ -1,0 +1,56 @@
+# Dependencies & Package Managers
+node_modules/
+.pnp
+.pnp.js
+.npm-cache/
+venv/
+.venv/
+
+# Production & Build Outputs
+dist/
+dist-ssr/
+build/
+CompiledApps/
+*.apk
+*.aab
+*.idsig
+*.bundle
+checksums.txt
+RELEASE_NOTES.md
+*.zip
+
+# Rust & Tauri Builds
+target/
+app/src-tauri/target/
+app/src-tauri/gen/
+**/*.rs.bk
+
+# Keystores, Keys & Secrets
+*.keystore
+*.jks
+*.key
+*.pem
+.env
+.env.*
+!.env.example
+
+# Logs & Error Dumps
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+Error.html
+**/LatestError.html
+
+# IDEs & System Files
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db

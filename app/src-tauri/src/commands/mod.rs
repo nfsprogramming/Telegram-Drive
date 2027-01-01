@@ -1,0 +1,54 @@
+use std::sync::Arc;
+use std::collections::{HashMap, HashSet};
+use tokio::sync::Mutex;
+use grammers_client::{Client};
+use grammers_client::types::{LoginToken, PasswordToken, Peer};
+use grammers_session::storages::SqliteSession;
+
+/// Tracks the lifecycle of the Telegram connection
+/// 
+/// IMPORTANT: The `runner_shutdown` field is critical for preventing stack overflow.
+/// When reconnecting, we MUST shutdown the old runner before spawning a new one.
+/// Without this, runner tasks accumulate and exhaust the thread stack.
+#[derive(Clone)]
+pub struct TelegramState {
+    pub client: Arc<Mutex<Option<Client>>>,
+    pub login_token: Arc<Mutex<Option<LoginToken>>>,
+    pub password_token: Arc<Mutex<Option<PasswordToken>>>,
+    pub api_id: Arc<Mutex<Option<i32>>>,
+    /// Storage behind the current client (needed to change the home data centre).
+    pub session: Arc<Mutex<Option<Arc<SqliteSession>>>>,
+    pub active_session: Arc<Mutex<Option<String>>>,
+    /// Send to this channel to request runner shutdown.
+    /// Uses std::sync::Mutex (not tokio) so it can be locked from synchronous
+    /// contexts like the RunEvent::Exit handler.
+    pub runner_shutdown: Arc<std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>>,
+    /// Counter for debugging runner lifecycle
+    pub runner_count: Arc<std::sync::atomic::AtomicU32>,
+    /// Cache of folder_id → Peer to avoid O(N) dialog scanning on every operation.
+    /// Populated lazily on first resolve_peer call, eagerly during cmd_scan_folders.
+    /// Cleared on logout.
+    pub peer_cache: Arc<tokio::sync::RwLock<HashMap<i64, Peer>>>,
+    /// Set of transfer IDs that have been cancelled. Checked cooperatively
+    /// in upload/download chunk loops. Cleared on logout.
+    pub cancelled_transfers: Arc<tokio::sync::RwLock<HashSet<String>>>,
+    /// Cache of decrypted vault keys (AES-256-GCM) keyed by folder_id.
+    /// Wiped on logout or manual locking.
+    pub vault_keys: Arc<tokio::sync::RwLock<HashMap<i64, Arc<crate::crypto::VaultKey>>>>,
+}
+
+pub mod auth;
+pub mod fs;
+pub mod preview;
+pub mod utils;
+pub mod network;
+pub mod streaming;
+pub mod vault;
+
+pub use auth::*;
+pub use fs::*;
+pub use preview::*;
+pub use utils::*;
+pub use network::*;
+pub use streaming::*;
+pub use vault::*;
